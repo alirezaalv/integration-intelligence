@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info:
+  title: Harbor Identity Service
+  version: 1.8.0
+  description: Tenant resolution, external identity mapping and tenant-scoped vendor credentials.
+paths:
+  /v1/tenants/{tenantId}/external-identities:
+    post:
+      operationId: getOrCreateExternalReference
+      summary: Get or create the opaque reference sent to a vendor for a customer
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, vendorKey]
+              properties: { customerId: { type: string }, vendorKey: { type: string } }
+      responses:
+        '200':
+          description: Mapping
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExternalIdentityMapping' }
+  /v1/tenants/{tenantId}/external-identities/resolve:
+    get:
+      operationId: resolveCustomer
+      summary: Reverse lookup from vendor reference to Harbor customer
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { name: vendorKey, in: query, required: true, schema: { type: string } }
+        - { name: externalReference, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Customer id, content: { application/json: { schema: { type: object, properties: { customerId: { type: string } } } } } }
+        '404': { description: Not found }
+  /v1/tenants/{tenantId}/vendor-credentials/{vendorKey}:
+    get:
+      operationId: getVendorCredential
+      summary: Get tenant-scoped vendor credential metadata (secret values are never returned)
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { name: vendorKey, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Credential metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grantType: { type: string, enum: [client_credentials, authorization_code, api_key] }
+                  clientId: { type: string }
+                  scopes: { type: array, items: { type: string } }
+components:
+  schemas:
+    ExternalIdentityMapping:
+      type: object
+      properties:
+        tenantId: { type: string }
+        customerId: { type: string }
+        vendorKey: { type: string }
+        externalReference: { type: string }
+        createdAt: { type: string, format: date-time }

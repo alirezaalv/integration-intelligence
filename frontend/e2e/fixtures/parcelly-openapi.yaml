@@ -1,0 +1,55 @@
+openapi: 3.0.3
+info:
+  title: Parcelly Shipping API
+  version: '1.4'
+  description: Create parcel shipments and follow their delivery progress.
+servers:
+  - url: https://api.parcelly.example/v1
+security:
+  - bearer: []
+paths:
+  /shipments:
+    post:
+      operationId: createShipment
+      summary: Create a shipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShipmentCreate' }
+      responses:
+        '201':
+          description: Shipment created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Shipment' }
+  /shipments/{shipment_id}:
+    get:
+      operationId: getShipment
+      summary: Retrieve a shipment and its tracking status
+      parameters:
+        - name: shipment_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The shipment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Shipment' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  schemas:
+    ShipmentCreate:
+      type: object
+      required: [recipient, parcels]
+      properties:
+        recipient: { type: string }
+        parcels: { type: array, items: { type: object } }
+    Shipment:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [created, in_transit, delivered, exception] }

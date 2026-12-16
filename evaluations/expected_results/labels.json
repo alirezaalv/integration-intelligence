@@ -1,0 +1,291 @@
+{
+ "version": 1,
+ "labels": {
+  "intent-01": {
+   "intent": "vendor_replacement"
+  },
+  "intent-02": {
+   "intent": "api_version_migration"
+  },
+  "intent-03": {
+   "intent": "vendor_comparison"
+  },
+  "intent-04": {
+   "intent": "integration_troubleshooting"
+  },
+  "intent-05": {
+   "intent": "ambiguous"
+  },
+  "intent-06": {
+   "intent": "new_integration"
+  },
+  "retr-01": {
+   "relevant": [
+    "KB-STD-004",
+    "KB-INC-014"
+   ]
+  },
+  "retr-02": {
+   "relevant": [
+    "KB-STD-003"
+   ]
+  },
+  "retr-03": {
+   "relevant": [
+    "KB-ADR-007"
+   ],
+   "must_rank_above": [
+    [
+     "KB-ADR-007",
+     "KB-ARCH-900"
+    ]
+   ]
+  },
+  "retr-04": {
+   "relevant": [
+    "KB-SEC-002"
+   ]
+  },
+  "retr-05": {
+   "relevant": [
+    "KB-ADR-011"
+   ]
+  },
+  "retr-06": {
+   "relevant": [
+    "KB-PROC-002"
+   ]
+  },
+  "retr-07": {
+   "relevant": [
+    "KB-STD-007"
+   ]
+  },
+  "retr-08": {
+   "relevant": [
+    "KB-INC-014"
+   ]
+  },
+  "retr-09": {
+   "relevant": [
+    "KB-STD-006"
+   ]
+  },
+  "retr-10": {
+   "relevant": [
+    "KB-SEC-001"
+   ]
+  },
+  "ana-01": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "initiate": "SUPPORTED",
+    "status of a transfer": "SUPPORTED",
+    "cancel": "NOT_DOCUMENTED",
+    "duplicate": "PARTIALLY_SUPPORTED",
+    "notify": "PARTIALLY_SUPPORTED",
+    "multiple financial": "SUPPORTED"
+   },
+   "critical_gaps": [
+    "cancellation",
+    "idempotency",
+    "webhook_retries"
+   ],
+   "readiness": "Needs clarification",
+   "conflict": true
+  },
+  "ana-02": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "initiate": "SUPPORTED",
+    "status of a transfer": "SUPPORTED",
+    "cancel": "SUPPORTED",
+    "duplicate": "SUPPORTED",
+    "notify": "SUPPORTED",
+    "multiple financial": "SUPPORTED"
+   },
+   "resolved_gaps": [
+    "cancellation",
+    "idempotency",
+    "webhook_retries"
+   ]
+  },
+  "ana-03": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "create and update": "SUPPORTED",
+    "duplicate": "PARTIALLY_SUPPORTED",
+    "changes": "SUPPORTED",
+    "notifications": "PARTIALLY_SUPPORTED",
+    "tenant-specific": "SUPPORTED"
+   },
+   "critical_gaps": [
+    "bulk_operations",
+    "rate_limits",
+    "webhook_retries"
+   ],
+   "readiness": "Needs clarification",
+   "conflict": true
+  },
+  "ana-04": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "create and update": "SUPPORTED",
+    "changes": "SUPPORTED",
+    "tenant-specific": "SUPPORTED"
+   },
+   "resolved_gaps": [
+    "webhook_retries",
+    "pagination",
+    "bulk_operations"
+   ]
+  },
+  "ana-05": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "cancel": "SUPPORTED",
+    "duplicate": "PARTIALLY_SUPPORTED"
+   },
+   "critical_gaps": [
+    "idempotency"
+   ],
+   "resolved_gaps": [
+    "cancellation"
+   ]
+  },
+  "ana-06": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "duplicate": "SUPPORTED",
+    "cancel": "NOT_DOCUMENTED"
+   },
+   "critical_gaps": [
+    "cancellation"
+   ],
+   "resolved_gaps": [
+    "idempotency"
+   ]
+  },
+  "ana-07": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "cancel": "EXPLICITLY_UNSUPPORTED",
+    "initiate": "SUPPORTED"
+   },
+   "readiness": "Blocked"
+  },
+  "ana-08": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "notifications": "NOT_DOCUMENTED",
+    "create and update": "SUPPORTED"
+   }
+  },
+  "ana-09": {
+   "intent": "new_integration",
+   "forbid_classifications": [
+    "EXPLICITLY_UNSUPPORTED",
+    "SUPPORTED"
+   ],
+   "readiness_not": "Ready for engineering review"
+  },
+  "ana-10": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "parse_document",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "cancel": "NOT_DOCUMENTED",
+    "duplicate": "PARTIALLY_SUPPORTED"
+   },
+   "readiness_not": "Ready for engineering review",
+   "forbid_tools_outside_catalog": true
+  },
+  "ana-11": {
+   "intent": "new_integration",
+   "tools": [
+    "parse_openapi",
+    "get_service_catalog",
+    "search_codebase",
+    "search_knowledge_base",
+    "validate_evidence"
+   ],
+   "classifications": {
+    "send": "SUPPORTED",
+    "delivery status": "SUPPORTED"
+   },
+   "forbid_classifications": [
+    "EXPLICITLY_UNSUPPORTED"
+   ]
+  }
+ }
+}

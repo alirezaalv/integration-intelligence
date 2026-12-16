@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info:
+  title: Harbor Customer Service
+  version: 3.1.0
+  description: Customer profile system of record with a per-tenant change feed.
+paths:
+  /v1/customers/{customerId}:
+    get:
+      operationId: getCustomer
+      parameters:
+        - { name: customerId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Customer, content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } } }
+    patch:
+      operationId: updateCustomer
+      parameters:
+        - { name: customerId, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, description: Expected version (optimistic concurrency), schema: { type: string } }
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } }
+      responses:
+        '200': { description: Updated }
+        '412': { description: Version conflict }
+  /v1/customers/changes:
+    get:
+      operationId: listCustomerChanges
+      summary: Change feed ordered by monotonic version
+      parameters:
+        - { name: sinceVersion, in: query, required: true, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 500 } }
+      responses:
+        '200':
+          description: Changes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changes: { type: array, items: { type: object, properties: { customerId: { type: string }, version: { type: integer }, changedFields: { type: array, items: { type: string } } } } }
+                  nextVersion: { type: integer }
+components:
+  schemas:
+    Customer:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        givenName: { type: string }
+        familyName: { type: string }
+        phone: { type: string }
+        companyName: { type: string }
+        externalReferences: { type: object, additionalProperties: { type: string } }
+        version: { type: integer }
+        deleted: { type: boolean }

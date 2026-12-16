@@ -1,0 +1,11 @@
+**/.venv
+**/node_modules
+**/.next
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+data
+.env
+.env.*
+frontend
+evaluations/reports/*.json

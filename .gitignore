@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+.next/
+out/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local data (databases, uploads, vector indexes)
+data/*
+!data/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+chroma/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Evaluation run outputs (keep the folder)
+evaluations/reports/*.json
+!evaluations/reports/.gitkeep
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

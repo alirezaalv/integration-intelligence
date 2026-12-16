@@ -1,0 +1,76 @@
+openapi: 3.0.3
+info:
+  title: Relay Messaging API
+  version: '3.2'
+  description: |
+    Relay Messaging delivers SMS messages to mobile numbers. Messages are queued and delivered
+    asynchronously; delivery receipts are reported through the message status and webhooks.
+servers:
+  - url: https://api.relay-messaging.example/v3
+security:
+  - apiKey: []
+paths:
+  /messages:
+    post:
+      operationId: sendMessage
+      summary: Send an SMS message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageCreate' }
+      responses:
+        '202':
+          description: Message queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400': { description: Invalid request }
+        '429': { description: Too many requests }
+  /messages/{message_id}:
+    get:
+      operationId: getMessage
+      summary: Retrieve a message and its delivery status
+      parameters:
+        - name: message_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404': { description: Not found }
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Relay-Key
+  schemas:
+    MessageCreate:
+      type: object
+      required: [to, body]
+      properties:
+        to: { type: string, description: E.164 phone number }
+        body: { type: string, maxLength: 1600 }
+        sender_id: { type: string }
+    Message:
+      type: object
+      properties:
+        id: { type: string }
+        to: { type: string }
+        status: { type: string, enum: [queued, sent, delivered, undelivered, failed] }
+        created_at: { type: string, format: date-time }
+webhooks:
+  message.status_updated:
+    post:
+      summary: Delivery receipt
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Message' }
+      responses:
+        '200': { description: Acknowledged }

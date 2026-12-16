@@ -1,0 +1,199 @@
+# Rule configuration for deterministic analysis.
+# These are generic integration concepts (not answers for any specific vendor). Each concept says
+# how to recognise it in a requirement, how to recognise vendor support in an API contract or
+# vendor documentation, and how to look for internal support.
+
+domains:
+  payments:
+    keywords: [payment, payments, transfer, transfers, payout, payouts, bank, banks, institution, institutions, funds, money, settlement, ach, wire]
+    nouns: [transfer, payment, payout]
+    label: Payments
+  crm:
+    keywords: [crm, contact, contacts, lead, leads, "customer profile", "customer profiles", sales, pipeline, synchronise, synchronize, sync]
+    nouns: [contact, customer, profile, person, people, lead]
+    label: CRM
+  messaging:
+    keywords: [sms, email provider, messaging, message, messages, push notification]
+    nouns: [message, notification, email]
+    label: Messaging
+
+# Nouns that refer to the same resource
+noun_aliases:
+  profile: [contact, customer, person]
+  customer: [contact, person, profile]
+  contact: [customer, profile, person]
+  payment: [transfer, payout]
+  transfer: [payment, payout]
+
+intents:
+  new_integration:
+    patterns: ["integrate", "integration", "new (?:payment |crm |)(?:provider|vendor|partner)", "onboard", "connect (?:to|with)", "add (?:a |an |)(?:new |)(?:provider|vendor)", "support .* through"]
+  vendor_replacement:
+    patterns: ["replace", "switch (?:from|to)", "migrate (?:off|away|from)", "sunset", "swap out"]
+  api_version_migration:
+    patterns: ["upgrade to v?\\d", "migrate to (?:v\\d|version)", "api version", "deprecat"]
+  feature_extension:
+    patterns: ["extend (?:our |the |)existing", "add support for .* (?:to|in) (?:our |the |)existing"]
+  vendor_comparison:
+    patterns: ["compare", "comparison", " versus ", " vs\\.? ", "which (?:vendor|provider) "]
+  integration_troubleshooting:
+    patterns: ["troubleshoot", "debug", "failing", "broken", "errors? (?:from|with|in)", "not working", "outage"]
+
+priority_markers:
+  must: ["must", "need to", "needs to", "required", "require", "critical", "should be able to"]
+  should: ["should", "important", "expected"]
+  could: ["could", "nice to have", "optional", "if possible", "ideally"]
+
+constraint_patterns:
+  timeline: ["(?:launch|ship|go live|deliver|release)\\w* (?:within|in) (?:the next )?(\\w+) (days?|weeks?|months?)", "within (\\w+) (days?|weeks?|months?)", "by (q[1-4]|january|february|march|april|may|june|july|august|september|october|november|december)"]
+  reuse: ["reuse", "re-use", "existing services", "existing platform services"]
+  compliance: ["comply", "compliance", "security standards", "isolation standards", "pci", "soc ?2", "gdpr"]
+
+actions:
+  create:
+    phrases: [initiate, create, add, submit, make, send, open, start, register, "set up"]
+    methods: [POST, PUT]
+    path_shape: collection
+  read:
+    phrases: [retrieve, get, track, check, view, see, read, fetch, "look up", status, monitor]
+    methods: [GET]
+    path_shape: item
+  update:
+    phrases: [update, edit, modify, change]
+    methods: [PATCH, PUT]
+    path_shape: item
+  list:
+    phrases: [list, search, browse, history]
+    methods: [GET]
+    path_shape: collection
+  delete:
+    phrases: [delete, remove, erase]
+    methods: [DELETE]
+    path_shape: item
+  cancel:
+    phrases: [cancel, cancellation, void, abort, revoke]
+    path_keywords: [cancel, cancellation, void]
+    code_terms: ["Cancel{Noun}"]
+  dedupe:
+    phrases: [duplicate, duplicates, idempotent, idempotency, deduplicate, "double ", "twice"]
+    header_patterns: [idempot]
+    text_patterns: [idempoten]
+    conflict_patterns: [already exists, duplicate, unique]
+    internal_mitigation: true
+    code_terms: [Idempotency, Dedup, NormalizeEmail]
+    catalog_terms: [idempotency, deduplication]
+  notify:
+    phrases: [notify, notification, notifications, alert, inform, "let them know"]
+    customer_facing: true
+    code_terms: [NotificationService, EventConsumer]
+    catalog_terms: [customer notifications, notification]
+  receive_events:
+    phrases: ["receive", "webhook", "webhooks", "real-time", "realtime", "push"]
+    path_keywords: [webhook, subscription, subscriptions, events]
+  sync:
+    phrases: [synchronise, synchronize, synchronisation, synchronization, sync, "keep in sync"]
+    code_terms: [Sync, Synchroniz]
+    catalog_terms: [synchronization, sync]
+  changes:
+    phrases: ["changes", "change feed", "changed", "updated since", "modifications"]
+    path_keywords: [changes, events, updates, activity]
+    param_keywords: [since, updated_since, modified_since, changed_since]
+  multi_institution:
+    phrases: ["multiple financial institutions", "multiple institutions", "multiple banks", "institutions", "banks"]
+    field_keywords: [institution, bank]
+  tenant_config:
+    phrases: ["tenant-specific", "tenant specific", "per tenant", "per-tenant", "multi-tenant", "each tenant", "tenant configuration"]
+    text_patterns: ["workspace", "sub-account", "per account", "multiple customers", "additional client credentials", "on behalf of"]
+    code_terms: [TenantCrmConfig, ITenantCrmSettings, TenantContext]
+    catalog_terms: [tenant configuration, tenant isolation, tenant]
+
+# Documentation completeness checks. Each produces a documentation gap when its condition fails.
+gap_checks:
+  idempotency:
+    title: Idempotency behaviour is undocumented
+    incident_match: "idempot|duplicate|retr"
+    severity: high
+    kb_query: "vendor idempotency key retention duplicate requests retry after timeout"
+    question: "Does {vendor} support an idempotency key on {create_ops}? If so, what is the header name, the retention window, and the behaviour when a key is reused with a different body?"
+  cancellation:
+    title: Cancellation is not documented
+    incident_match: "cancel"
+    severity: high
+    kb_query: "cancel transfer provider capability cancellation unsupported adapter"
+    question: "Can {object} be cancelled through the {vendor} API? Which endpoint, which states are cancellable, and which status is reported after a cancellation?"
+  webhook_retries:
+    title: Webhook retry guarantees are unclear
+    incident_match: "webhook|redeliver"
+    severity: medium
+    kb_query: "webhook retry schedule redelivery replay reconciliation standards"
+    question: "What is {vendor}'s webhook retry contract: number of attempts, backoff schedule, maximum retry window, and can events be replayed?"
+  rate_limits:
+    title: Rate limits are incomplete
+    incident_match: "rate limit|429|throttl"
+    severity: medium
+    kb_query: "rate limits 429 retry-after client-side limiter error handling"
+    question: "What are {vendor}'s rate limits per endpoint and per credential, and is Retry-After always returned with 429?"
+  certification_turnaround:
+    title: Certification turnaround is not documented
+    incident_match: "certif"
+    severity: medium
+    kb_query: "vendor certification turnaround launch date certification checklist"
+    question: "How long does {vendor}'s certification review take after submission, and can it start before full feature completion?"
+  identifier_mapping:
+    title: Customer identifier mapping is unclear
+    incident_match: "identifier|reference"
+    severity: medium
+    kb_query: "external identifiers opaque reference per tenant vendor identity mapping"
+    question: "For the field(s) {fields}: what are the format, length and uniqueness rules, and can they be used to look records up?"
+  pagination:
+    title: Pagination semantics are unclear
+    incident_match: "paginat|offset|cursor"
+    severity: medium
+    kb_query: "cursor pagination offset pagination skipped records concurrent writes"
+    question: "Is the `{params}` parameter on {ops} a cursor or a page number? Are cursors stable under concurrent writes and do they expire?"
+  bulk_operations:
+    title: No bulk update API is documented
+    incident_match: "bulk|batch"
+    severity: medium
+    kb_query: "bulk import batch API large data sets synchronisation initial load"
+    question: "Does {vendor} provide a bulk or batch API for creating/updating {object} records (limits per request, partial failure reporting)?"
+  deletion_semantics:
+    title: Deletion behaviour is unclear
+    incident_match: "delet"
+    severity: medium
+    kb_query: "deletion semantics soft delete hard delete data retention external references"
+    question: "Is `{ops}` a soft or hard delete? How long is deleted data retained, and how are deletions reported in change feeds and webhooks?"
+  tenant_isolation:
+    title: Tenant isolation model is unclear
+    incident_match: "tenant|cross-tenant"
+    severity: high
+    kb_query: "multi-tenant isolation vendor credentials per tenant webhook tenant attribution"
+    question: "How should a platform serving multiple businesses isolate them at {vendor} (separate credentials, sub-accounts), and how are webhook events attributed to each?"
+  token_lifecycle:
+    title: Token lifecycle is undocumented
+    incident_match: "token"
+    severity: medium
+    kb_query: "token lifetime refresh revocation vendor authentication standards"
+    question: "What are {vendor}'s access token lifetime, refresh behaviour and revocation endpoint?"
+  status_model:
+    title: Status model does not cover all requirements
+    incident_match: "status"
+    severity: medium
+    kb_query: "transfer status mapping state machine provider statuses"
+    question: "Which status does {vendor} report for {states}, and can new statuses be added without notice?"
+
+# How each requirement concept shows up as an internal capability (matched against service-catalog capability names)
+concept_catalog_terms:
+  create: [initiation, creation, synchronization]
+  read: [status]
+  update: [synchronization, profiles]
+  list: [status]
+  delete: [synchronization]
+  cancel: [cancellation]
+  dedupe: [idempotency, deduplication]
+  notify: [notifications, notification]
+  receive_events: [webhook, event]
+  sync: [synchronization]
+  changes: [change feed, cursor]
+  multi_institution: [multi provider, routing]
+  tenant_config: [tenant configuration, tenant isolation, tenant resolution]

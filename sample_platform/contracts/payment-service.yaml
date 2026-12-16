@@ -1,0 +1,93 @@
+openapi: 3.0.3
+info:
+  title: Harbor Payment Service
+  version: 2.3.0
+  description: Internal provider-agnostic transfer API. Vendors are hidden behind IPaymentProvider adapters.
+servers:
+  - url: https://payments.internal.harbor.example
+security:
+  - harborOAuth: [payments:read]
+paths:
+  /v1/transfers:
+    post:
+      operationId: createTransfer
+      summary: Initiate a transfer
+      security:
+        - harborOAuth: [payments:write]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Unique per user action; retained 24 hours per tenant.
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InitiateTransfer' }
+      responses:
+        '202': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/Transfer' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /v1/transfers/{transferId}:
+    get:
+      operationId: getTransfer
+      summary: Get transfer status
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Transfer' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /v1/transfers/{transferId}/cancel:
+    post:
+      operationId: cancelTransfer
+      summary: Cancel a pending or processing transfer
+      security:
+        - harborOAuth: [payments:write]
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Cancelled }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    harborOAuth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://identity.internal.harbor.example/oauth/token
+          scopes:
+            payments:read: Read transfers
+            payments:write: Create and cancel transfers
+  responses:
+    Problem:
+      description: RFC 7807 problem details
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties: { type: { type: string }, title: { type: string }, status: { type: integer }, detail: { type: string } }
+  schemas:
+    InitiateTransfer:
+      type: object
+      required: [customerId, providerKey, sourceAccountId, destinationAccountId, amount, currency]
+      properties:
+        customerId: { type: string }
+        providerKey: { type: string, description: 'Registered provider adapter key, e.g. atlas' }
+        sourceAccountId: { type: string }
+        destinationAccountId: { type: string }
+        amount: { type: number, format: decimal }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        memo: { type: string, maxLength: 140 }
+    Transfer:
+      type: object
+      properties:
+        id: { type: string }
+        customerId: { type: string }
+        providerKey: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        status: { type: string, enum: [Pending, Processing, Completed, Failed, Cancelled, Returned] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

@@ -1,0 +1,340 @@
+openapi: 3.1.0
+info:
+  title: Northstar Payments API
+  version: '2026-09-01'
+  description: |
+    Northstar Payments lets platforms move money between accounts held at participating
+    financial institutions. Transfers are processed asynchronously: a created transfer starts in
+    `pending` and moves through `processing` to a terminal state. Use webhooks or poll
+    `GET /transfers/{transfer_id}` to observe progress.
+
+    Requests may be rate limited. Clients receiving `429` should back off and retry later.
+  contact:
+    name: Northstar Partner Engineering
+servers:
+  - url: https://api.sandbox.northstar-payments.example/v1
+    description: Sandbox
+  - url: https://api.northstar-payments.example/v1
+    description: Production
+security:
+  - northstarOAuth: [transfers:write, transfers:read, accounts:read]
+paths:
+  /transfers:
+    post:
+      operationId: createTransfer
+      summary: Create a transfer
+      description: Creates a transfer between two accounts. Processing is asynchronous.
+      tags: [Transfers]
+      security:
+        - northstarOAuth: [transfers:write]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ApiVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferCreate'
+      responses:
+        '201':
+          description: Transfer accepted for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    get:
+      operationId: listTransfers
+      summary: List transfers
+      tags: [Transfers]
+      security:
+        - northstarOAuth: [transfers:read]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/TransferStatus'
+        - name: created_after
+          in: query
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: starting_after
+          in: query
+          description: Cursor. ID of the last transfer from the previous page.
+          schema: { type: string }
+      responses:
+        '200':
+          description: A page of transfers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Transfer' }
+                  has_more: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /transfers/{transfer_id}:
+    get:
+      operationId: getTransfer
+      summary: Retrieve a transfer
+      tags: [Transfers]
+      security:
+        - northstarOAuth: [transfers:read]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: transfer_id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^tr_[A-Za-z0-9]{24}$' }
+      responses:
+        '200':
+          description: The transfer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /transfers/{transfer_id}/cancel:
+    post:
+      operationId: cancelTransfer
+      summary: Cancel a pending transfer
+      description: Cancels a transfer that is still pending. Transfers in processing cannot be cancelled and return 409.
+      tags: [Transfers]
+      security:
+        - northstarOAuth: [transfers:write]
+      parameters:
+        - name: transfer_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The cancelled transfer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '409':
+          description: Transfer is no longer pending
+  /accounts:
+    get:
+      operationId: listAccounts
+      summary: List linked accounts
+      description: Returns accounts linked to the partner across all participating financial institutions.
+      tags: [Accounts]
+      security:
+        - northstarOAuth: [accounts:read]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: institution_id
+          in: query
+          description: Filter by financial institution.
+          schema: { type: string }
+        - name: customer_reference
+          in: query
+          description: Filter by the partner's customer reference.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Account' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /accounts/{account_id}/balance:
+    get:
+      operationId: getAccountBalance
+      summary: Get account balance
+      tags: [Accounts]
+      security:
+        - northstarOAuth: [accounts:read]
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: account_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Balance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Balance' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+webhooks:
+  transfer.updated:
+    post:
+      summary: Transfer status changed
+      description: Sent when a transfer changes status. Northstar signs each request with the `Northstar-Signature` header.
+      parameters:
+        - name: Northstar-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferEvent' }
+      responses:
+        '200':
+          description: Acknowledge receipt
+components:
+  securitySchemes:
+    northstarOAuth:
+      type: oauth2
+      description: OAuth 2.0 client credentials. See authentication.md.
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.northstar-payments.example/oauth/token
+          scopes:
+            transfers:write: Create transfers
+            transfers:read: Read transfers
+            accounts:read: Read linked accounts and balances
+  parameters:
+    RequestId:
+      name: X-Northstar-Request-Id
+      in: header
+      required: true
+      description: Client-generated UUID used for tracing and support requests.
+      schema: { type: string, format: uuid }
+    ApiVersion:
+      name: Northstar-Version
+      in: header
+      required: false
+      description: Date-based API version. Defaults to the account's pinned version.
+      schema: { type: string, example: '2026-09-01' }
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing or expired access token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: Business rule violation, for example insufficient funds or unsupported institution
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    TransferStatus:
+      type: string
+      enum: [pending, processing, settled, failed, returned, cancelled]
+      description: |
+        pending: accepted, not yet submitted to the institution network.
+        processing: submitted; funds in flight.
+        settled: funds delivered.
+        failed: rejected by Northstar or the institution.
+        returned: settled then reversed by the receiving institution.
+    TransferCreate:
+      type: object
+      required: [amount, currency, source_account_id, destination_account_id]
+      properties:
+        amount:
+          type: integer
+          description: Amount in minor units.
+          minimum: 1
+        currency:
+          type: string
+          enum: [USD, CAD]
+        source_account_id: { type: string }
+        destination_account_id: { type: string }
+        customer_reference:
+          type: string
+          description: Optional partner reference for the end customer. Format and uniqueness requirements are not specified.
+        description:
+          type: string
+          maxLength: 140
+        metadata:
+          type: object
+          additionalProperties: { type: string }
+    Transfer:
+      type: object
+      properties:
+        id: { type: string, example: tr_8f2k1m0c9x7v6b5n4m3q2w1e }
+        status: { $ref: '#/components/schemas/TransferStatus' }
+        amount: { type: integer }
+        currency: { type: string }
+        source_account_id: { type: string }
+        destination_account_id: { type: string }
+        institution_id: { type: string, description: Destination financial institution }
+        customer_reference: { type: string }
+        failure_code: { type: string, nullable: true }
+        expected_settlement_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    TransferEvent:
+      type: object
+      properties:
+        id: { type: string, description: Event id }
+        type: { type: string, enum: [transfer.updated] }
+        created_at: { type: string, format: date-time }
+        data:
+          type: object
+          properties:
+            transfer: { $ref: '#/components/schemas/Transfer' }
+            previous_status: { $ref: '#/components/schemas/TransferStatus' }
+    Account:
+      type: object
+      properties:
+        id: { type: string }
+        institution_id: { type: string }
+        institution_name: { type: string }
+        currency: { type: string }
+        customer_reference: { type: string }
+        status: { type: string, enum: [active, closed] }
+    Balance:
+      type: object
+      properties:
+        account_id: { type: string }
+        available: { type: integer }
+        current: { type: integer }
+        currency: { type: string }
+        as_of: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        request_id: { type: string }

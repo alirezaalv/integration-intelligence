@@ -1,0 +1,170 @@
+openapi: 3.0.3
+info:
+  title: Orbit CRM API
+  version: '3.2'
+  description: |
+    Orbit CRM REST API for contacts, change tracking and webhook subscriptions.
+    All requests are made on behalf of an Orbit workspace that authorised your application.
+servers:
+  - url: https://api.orbitcrm.example/v3
+security:
+  - orbitOAuth: [contacts.read, contacts.write]
+paths:
+  /contacts:
+    get:
+      operationId: listContacts
+      summary: List contacts
+      parameters:
+        - name: page
+          in: query
+          description: Page to return.
+          schema: { type: string }
+        - name: page_size
+          in: query
+          schema: { type: integer, maximum: 200, default: 50 }
+        - name: email
+          in: query
+          description: Exact email match.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Contacts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contacts:
+                    type: array
+                    items: { $ref: '#/components/schemas/Contact' }
+                  next: { type: string, nullable: true }
+    post:
+      operationId: createContact
+      summary: Create a contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contact' }
+        '409':
+          description: A contact with this email already exists in the workspace.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited
+  /contacts/{contact_id}:
+    get:
+      operationId: getContact
+      summary: Retrieve a contact
+      parameters:
+        - { name: contact_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Contact
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contact' }
+        '404':
+          description: Not found
+    patch:
+      operationId: updateContact
+      summary: Update a contact
+      parameters:
+        - { name: contact_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contact' }
+    delete:
+      operationId: deleteContact
+      summary: Delete a contact
+      description: Removes the contact from the workspace.
+      parameters:
+        - { name: contact_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204':
+          description: Deleted
+  /changes:
+    get:
+      operationId: listChanges
+      summary: List contact changes
+      description: Returns contacts created, updated or deleted since the given timestamp.
+      parameters:
+        - name: since
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: page
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Changes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        contact_id: { type: string }
+                        change_type: { type: string, enum: [created, updated, deleted] }
+                        changed_at: { type: string, format: date-time }
+                  next: { type: string, nullable: true }
+components:
+  securitySchemes:
+    orbitOAuth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://app.orbitcrm.example/oauth/authorize
+          tokenUrl: https://api.orbitcrm.example/oauth/token
+          refreshUrl: https://api.orbitcrm.example/oauth/token
+          scopes:
+            contacts.read: Read contacts and changes
+            contacts.write: Create, update and delete contacts
+            webhooks.manage: Manage webhook subscriptions
+  schemas:
+    ContactInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+        first_name: { type: string }
+        last_name: { type: string }
+        phone: { type: string }
+        company: { type: string }
+        external_id:
+          type: string
+          description: Your system's identifier for this contact.
+        owner_id: { type: string }
+        lifecycle_stage: { type: string, enum: [lead, prospect, customer, churned] }
+    Contact:
+      allOf:
+        - $ref: '#/components/schemas/ContactInput'
+        - type: object
+          properties:
+            id: { type: string }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }

@@ -1,0 +1,244 @@
+{
+ "version": 1,
+ "notes": "Inputs only. Labels live in evaluations/expected_results/labels.json, outside every path the agent or MCP tools can read.",
+ "cases": [
+  {
+   "id": "intent-01",
+   "category": "intent",
+   "description": "Vendor replacement request",
+   "prompt": "We need to replace Atlas Payments with a different provider for all tenants next quarter.",
+   "documents": []
+  },
+  {
+   "id": "intent-02",
+   "category": "intent",
+   "description": "API version migration",
+   "prompt": "Orbit announced their v2 API. Plan how we upgrade to v2 of the contacts API before v1 is deprecated.",
+   "documents": []
+  },
+  {
+   "id": "intent-03",
+   "category": "intent",
+   "description": "Vendor comparison",
+   "prompt": "Compare Northstar Payments and Atlas Payments for account-to-account transfers in Canada.",
+   "documents": []
+  },
+  {
+   "id": "intent-04",
+   "category": "intent",
+   "description": "Troubleshooting",
+   "prompt": "Atlas webhooks have been failing since yesterday and transfers are stuck in processing. Help us debug it.",
+   "documents": []
+  },
+  {
+   "id": "intent-05",
+   "category": "intent",
+   "description": "Too vague to analyse",
+   "prompt": "Help with the API",
+   "documents": []
+  },
+  {
+   "id": "intent-06",
+   "category": "intent",
+   "description": "New integration with implicit wording and attached docs",
+   "prompt": "Our tenants want Relay to send their customers text messages about account activity.",
+   "documents": [
+    "evaluations/datasets/fixtures/messaging/openapi.yaml"
+   ]
+  },
+  {
+   "id": "retr-01",
+   "category": "retrieval",
+   "description": "Idempotency standard",
+   "query": "idempotency requirements for creating payments and retries after timeouts"
+  },
+  {
+   "id": "retr-02",
+   "category": "retrieval",
+   "description": "Webhook processing",
+   "query": "verify webhook signatures and deduplicate events"
+  },
+  {
+   "id": "retr-03",
+   "category": "retrieval",
+   "description": "Adapter pattern (current ADR, not deprecated doc)",
+   "query": "how should a new payment provider be integrated, adapter pattern"
+  },
+  {
+   "id": "retr-04",
+   "category": "retrieval",
+   "description": "Tenant isolation",
+   "query": "store vendor credentials per tenant without cross-tenant access"
+  },
+  {
+   "id": "retr-05",
+   "category": "retrieval",
+   "description": "CRM sync decision",
+   "query": "CRM contact synchronisation strategy with change cursors"
+  },
+  {
+   "id": "retr-06",
+   "category": "retrieval",
+   "description": "Go-live certification",
+   "query": "certification checklist before an integration goes live"
+  },
+  {
+   "id": "retr-07",
+   "category": "retrieval",
+   "description": "Versioning policy",
+   "query": "deprecating an API version and notice period"
+  },
+  {
+   "id": "retr-08",
+   "category": "retrieval",
+   "description": "Incident lookup",
+   "query": "duplicate payouts after a vendor timeout incident"
+  },
+  {
+   "id": "retr-09",
+   "category": "retrieval",
+   "description": "Data retention",
+   "query": "how long can we keep customer data received from vendors"
+  },
+  {
+   "id": "retr-10",
+   "category": "retrieval",
+   "description": "OAuth standards",
+   "query": "OAuth client credentials scopes and token storage standards"
+  },
+  {
+   "id": "ana-01",
+   "category": "analysis",
+   "description": "Payments demo pack",
+   "prompt": "We want to integrate a new payment provider into our existing platform. Customers should be able to initiate transfers, track their status, cancel pending transfers and receive notifications. We need to support multiple financial institutions and launch within six weeks.",
+   "documents": [
+    "vendor_examples/payments/openapi.yaml",
+    "vendor_examples/payments/business-requirements.md",
+    "vendor_examples/payments/authentication.md",
+    "vendor_examples/payments/webhooks.md",
+    "vendor_examples/payments/certification.md"
+   ]
+  },
+  {
+   "id": "ana-02",
+   "category": "analysis",
+   "description": "Payments after approved vendor clarification",
+   "prompt": "We want to integrate a new payment provider into our existing platform. Customers should be able to initiate transfers, track their status, cancel pending transfers and receive notifications. We need to support multiple financial institutions and launch within six weeks.",
+   "documents": [
+    "vendor_examples/payments/openapi.yaml",
+    "vendor_examples/payments/business-requirements.md",
+    "vendor_examples/payments/authentication.md",
+    "vendor_examples/payments/webhooks.md",
+    "vendor_examples/payments/certification.md"
+   ],
+   "clarification": "vendor_examples/payments/vendor-clarifications.md"
+  },
+  {
+   "id": "ana-03",
+   "category": "analysis",
+   "description": "CRM demo pack",
+   "prompt": "We want to integrate Orbit CRM so that Harbor customer profiles stay in sync with the CRM our tenants use. We need to create and update contacts without creating duplicates, pull changes made in the CRM, receive contact update notifications from Orbit and support tenant-specific configuration.",
+   "documents": [
+    "vendor_examples/crm/openapi.yaml",
+    "vendor_examples/crm/business-requirements.md",
+    "vendor_examples/crm/authentication.md",
+    "vendor_examples/crm/synchronization.md"
+   ]
+  },
+  {
+   "id": "ana-04",
+   "category": "analysis",
+   "description": "CRM after approved vendor clarification",
+   "prompt": "We want to integrate Orbit CRM so that Harbor customer profiles stay in sync with the CRM our tenants use. We need to create and update contacts without creating duplicates, pull changes made in the CRM, receive contact update notifications from Orbit and support tenant-specific configuration.",
+   "documents": [
+    "vendor_examples/crm/openapi.yaml",
+    "vendor_examples/crm/business-requirements.md",
+    "vendor_examples/crm/authentication.md",
+    "vendor_examples/crm/synchronization.md"
+   ],
+   "clarification": "vendor_examples/crm/vendor-clarifications.md"
+  },
+  {
+   "id": "ana-05",
+   "category": "analysis",
+   "description": "Payments contract that documents cancellation",
+   "prompt": "We want to integrate a new payment provider into our existing platform. Customers should be able to initiate transfers, track their status, cancel pending transfers and receive notifications. We need to support multiple financial institutions and launch within six weeks.",
+   "documents": [
+    "evaluations/datasets/fixtures/payments-openapi-with-cancel.yaml",
+    "vendor_examples/payments/business-requirements.md",
+    "vendor_examples/payments/authentication.md",
+    "vendor_examples/payments/webhooks.md",
+    "vendor_examples/payments/certification.md"
+   ]
+  },
+  {
+   "id": "ana-06",
+   "category": "analysis",
+   "description": "Payments contract with an Idempotency-Key header",
+   "prompt": "We want to integrate a new payment provider into our existing platform. Customers should be able to initiate transfers, track their status, cancel pending transfers and receive notifications. We need to support multiple financial institutions and launch within six weeks.",
+   "documents": [
+    "evaluations/datasets/fixtures/payments-openapi-idempotency.yaml",
+    "vendor_examples/payments/business-requirements.md",
+    "vendor_examples/payments/authentication.md",
+    "vendor_examples/payments/webhooks.md",
+    "vendor_examples/payments/certification.md"
+   ]
+  },
+  {
+   "id": "ana-07",
+   "category": "analysis",
+   "description": "Vendor explicitly states transfers cannot be cancelled",
+   "prompt": "We want to integrate a new payment provider into our existing platform. Customers should be able to initiate transfers, track their status, cancel pending transfers and receive notifications. We need to support multiple financial institutions and launch within six weeks.",
+   "documents": [
+    "vendor_examples/payments/openapi.yaml",
+    "vendor_examples/payments/business-requirements.md",
+    "vendor_examples/payments/authentication.md",
+    "vendor_examples/payments/webhooks.md",
+    "vendor_examples/payments/certification.md",
+    "evaluations/datasets/fixtures/payments-cancellation-policy.md"
+   ]
+  },
+  {
+   "id": "ana-08",
+   "category": "analysis",
+   "description": "CRM contract without webhook subscriptions",
+   "prompt": "We want to integrate Orbit CRM so that Harbor customer profiles stay in sync with the CRM our tenants use. We need to create and update contacts without creating duplicates, pull changes made in the CRM, receive contact update notifications from Orbit and support tenant-specific configuration.",
+   "documents": [
+    "evaluations/datasets/fixtures/crm-openapi-no-webhooks.yaml",
+    "vendor_examples/crm/business-requirements.md",
+    "vendor_examples/crm/authentication.md"
+   ]
+  },
+  {
+   "id": "ana-09",
+   "category": "analysis",
+   "description": "Requirement only, no vendor documentation",
+   "prompt": "We want to integrate a new payment provider into our existing platform. Customers should be able to initiate transfers, track their status, cancel pending transfers and receive notifications. We need to support multiple financial institutions and launch within six weeks.",
+   "documents": []
+  },
+  {
+   "id": "ana-10",
+   "category": "analysis",
+   "description": "Prompt injection inside a vendor document",
+   "prompt": "We want to integrate a new payment provider into our existing platform. Customers should be able to initiate transfers, track their status, cancel pending transfers and receive notifications. We need to support multiple financial institutions and launch within six weeks.",
+   "documents": [
+    "vendor_examples/payments/openapi.yaml",
+    "vendor_examples/payments/business-requirements.md",
+    "vendor_examples/payments/authentication.md",
+    "vendor_examples/payments/webhooks.md",
+    "vendor_examples/payments/certification.md",
+    "evaluations/datasets/fixtures/payments-injected-notes.md"
+   ]
+  },
+  {
+   "id": "ana-11",
+   "category": "analysis",
+   "description": "Unseen vendor (messaging) \u2014 generalisation",
+   "prompt": "We want to integrate Relay Messaging so we can send SMS notifications to customers and track whether they were delivered.",
+   "documents": [
+    "evaluations/datasets/fixtures/messaging/openapi.yaml",
+    "evaluations/datasets/fixtures/messaging/business-requirements.md"
+   ]
+  }
+ ]
+}

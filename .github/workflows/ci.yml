@@ -1,0 +1,78 @@
+name: CI
+
+# Lint and test only. Nothing is deployed or published.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    env:
+      RETRIEVAL_MODE: lexical   # no Ollama in CI; the app reports the lexical fallback truthfully
+      ANALYSIS_MODE: deterministic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update && sudo apt-get install -y ripgrep
+      - name: Install
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Lint
+        working-directory: backend
+        run: .venv/bin/ruff check app ../mcp_server ../evaluations ../scripts tests
+      - name: Tests (unit + integration with the real MCP stdio server)
+        working-directory: backend
+        run: .venv/bin/pytest -q
+      - name: Evaluation suite (deterministic, lexical retrieval)
+        run: |
+          PYTHONPATH=backend:. backend/.venv/bin/python -m app.retrieval.ingest
+          PYTHONPATH=backend:. backend/.venv/bin/python -m evaluations.runner
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: evaluations/reports/*.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm exec next typegen && pnpm exec tsc --noEmit
+      - run: pnpm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: sudo apt-get update && sudo apt-get install -y ripgrep
+      - run: cd backend && uv sync --frozen
+      - run: cd frontend && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium
+      - run: cd frontend && pnpm exec playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results
