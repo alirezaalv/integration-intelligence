@@ -16,8 +16,8 @@ jobs:
       RETRIEVAL_MODE: lexical   # no Ollama in CI; the app reports the lexical fallback truthfully
       ANALYSIS_MODE: deterministic
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
       - run: sudo apt-get update && sudo apt-get install -y ripgrep
       - name: Install
         working-directory: backend
@@ -32,7 +32,7 @@ jobs:
         run: |
           PYTHONPATH=backend:. backend/.venv/bin/python -m app.retrieval.ingest
           PYTHONPATH=backend:. backend/.venv/bin/python -m evaluations.runner
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: eval-report
           path: evaluations/reports/*.json
@@ -43,11 +43,11 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -61,12 +61,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - uses: pnpm/action-setup@v6
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -75,7 +75,7 @@ jobs:
       - run: cd backend && uv sync --frozen
       - run: cd frontend && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium
       - run: cd frontend && pnpm exec playwright test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces
