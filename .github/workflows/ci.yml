@@ -17,7 +17,7 @@ jobs:
       ANALYSIS_MODE: deterministic
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: sudo apt-get update && sudo apt-get install -y ripgrep
       - name: Install
         working-directory: backend
@@ -62,7 +62,7 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: frontend/package.json
